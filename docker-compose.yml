@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: poirot-pg
+    environment:
+      POSTGRES_USER: poirot
+      POSTGRES_PASSWORD: poirot
+      POSTGRES_DB: poirot
+    ports:
+      - "5432:5432"
+    volumes:
+      - poirot-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U poirot -d poirot"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  poirot-pg:
