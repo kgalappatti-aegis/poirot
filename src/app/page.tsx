@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { briefs } from "@/lib/schema";
 import { focusLabel } from "@/lib/focus-presets";
 import { NewBriefForm } from "@/components/new-brief-form";
+import { LocalTime } from "@/components/local-time";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export default async function HomePage() {
                 >
                   <div className="flex items-baseline justify-between gap-3">
                     <p className="font-medium">{b.companyName}</p>
-                    <p className="text-xs text-neutral-500">{new Date(b.createdAt).toLocaleString()}</p>
+                    <p className="text-xs text-neutral-500"><LocalTime iso={new Date(b.createdAt).toISOString()} /></p>
                   </div>
                   <p className="mt-1 text-xs text-neutral-500">
                     {b.focusAreaIds.map(focusLabel).join(" · ")}
