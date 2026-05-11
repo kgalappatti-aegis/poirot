@@ -17,7 +17,7 @@ export const hibpConnector: Connector = {
   description: "Known breaches affecting the company domain",
   authMode: "api-key",
   requiredEnvVars: ["HIBP_API_KEY"],
-  servesFocusAreas: ["soc-cyber"],
+  servesFocusAreas: ["soc-cyber", "data-protection"],
   isConfigured: () => !!process.env.HIBP_API_KEY,
   async fetch(company): Promise<RawSignal[]> {
     const key = process.env.HIBP_API_KEY;

@@ -68,7 +68,7 @@ export const shodanConnector: Connector = {
   description: "Internet-exposed assets, subdomains, open ports, and CVEs visible to Shodan for the company's domain",
   authMode: "api-key",
   requiredEnvVars: ["SHODAN_API_KEY"],
-  servesFocusAreas: ["soc-cyber", "it-cio"],
+  servesFocusAreas: ["soc-cyber", "it-cio", "data-protection"],
   isConfigured: () => !!process.env.SHODAN_API_KEY,
   async fetch(company): Promise<RawSignal[]> {
     const key = process.env.SHODAN_API_KEY;

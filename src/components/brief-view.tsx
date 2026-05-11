@@ -1,6 +1,7 @@
 import { BriefData, FocusAreaId, Finding, SectorInsight, SectorGap } from "@/lib/types";
 import { focusLabel } from "@/lib/focus-presets";
 import { SeverityBadge } from "./severity-badge";
+import { LocalTime } from "./local-time";
 
 const severityOrder = { high: 0, medium: 1, low: 2 } as const;
 const gapStyles: Record<SectorGap, string> = {
@@ -94,12 +95,19 @@ export function BriefView({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
           <h1 className="text-2xl font-semibold tracking-tight">{companyName}</h1>
+          {data.persona ? (
+            <p className="text-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-900 px-2.5 py-0.5 text-xs font-medium text-white dark:bg-neutral-100 dark:text-neutral-900">
+                For: {data.persona.label}
+              </span>
+            </p>
+          ) : null}
           <p className="text-sm text-neutral-600 dark:text-neutral-400">
             <a href={companyUrl} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
               {companyUrl}
             </a>
             {" · "}
-            Generated {createdAt.toLocaleString()}
+            Generated <LocalTime iso={createdAt.toISOString()} />
             {connectorsUsed.length > 0 ? ` · Connectors: ${connectorsUsed.join(", ")}` : ""}
           </p>
         </div>
@@ -158,6 +166,17 @@ export function BriefView({
           ) : null}
         </div>
       </section>
+
+      {data.personaContext ? (
+        <section>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-neutral-500">
+            Persona context{data.persona ? ` — ${data.persona.label}` : ""}
+          </h2>
+          <div className="rounded-xl border border-neutral-200 bg-white p-5 text-sm leading-relaxed dark:border-neutral-800 dark:bg-neutral-900">
+            {data.personaContext}
+          </div>
+        </section>
+      ) : null}
 
       <section>
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-neutral-500">Findings</h2>
@@ -256,6 +275,47 @@ export function BriefView({
           ))}
         </ol>
       </section>
+
+      {data.suggestedQuestions && data.suggestedQuestions.length > 0 ? (
+        <section>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-neutral-500">
+            Questions to ask{data.persona ? ` ${data.persona.label}` : ""}
+          </h2>
+          <ol className="space-y-2">
+            {data.suggestedQuestions.map((q, i) => (
+              <li
+                key={i}
+                className="flex gap-3 rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900"
+              >
+                <span className="font-semibold text-neutral-400">Q{i + 1}.</span>
+                <span>{q}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+
+      {data.likelyObjections && data.likelyObjections.length > 0 ? (
+        <section>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-neutral-500">
+            Likely objections + handling
+          </h2>
+          <ul className="space-y-2">
+            {data.likelyObjections.map((o, i) => (
+              <li
+                key={i}
+                className="rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900"
+              >
+                <p className="font-medium">{o.objection}</p>
+                <p className="mt-1 text-sm text-neutral-700 dark:text-neutral-300">
+                  <span className="font-medium text-neutral-500">Handling: </span>
+                  {o.handling}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </article>
   );
 }

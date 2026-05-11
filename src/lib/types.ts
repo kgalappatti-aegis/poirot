@@ -2,12 +2,14 @@ export type Severity = "high" | "medium" | "low";
 
 export type FocusAreaId =
   | "soc-cyber"
+  | "data-protection"
   | "cloud-infra"
   | "hr-people"
   | "finance-cfo"
   | "devops-eng"
   | "customer-experience"
   | "it-cio"
+  | "enterprise-ai"
   | "custom";
 
 export interface FocusPreset {
@@ -15,6 +17,35 @@ export interface FocusPreset {
   label: string;
   description: string;
   signals: string[];
+}
+
+export type PersonaId =
+  | "ciso"
+  | "cto"
+  | "cdo"
+  | "vp-security"
+  | "vp-engineering"
+  | "vp-data"
+  | "director-ai"
+  | "data-architect"
+  | "solutions-architect"
+  | "security-analyst"
+  | "data-engineer"
+  | "platform-engineer"
+  | "custom";
+
+export interface PersonaPreset {
+  id: PersonaId;
+  label: string;
+  tier: 1 | 2 | 3;
+  description: string;
+  guide: string;
+  defaultFocusAreas: FocusAreaId[];
+}
+
+export interface PersonaSelection {
+  id: PersonaId;
+  customTitle?: string;
 }
 
 export interface CompanyInput {
@@ -67,9 +98,22 @@ export interface Snapshot {
   peers: string[];
 }
 
+export interface LikelyObjection {
+  objection: string;
+  handling: string;
+}
+
 export interface BriefData {
   snapshot: Snapshot;
   findings: Finding[];
   sectorInsights: SectorInsight[];
   talkingPoints: string[];
+  persona?: {
+    id: PersonaId;
+    label: string;
+    customTitle?: string;
+  };
+  personaContext?: string;
+  suggestedQuestions?: string[];
+  likelyObjections?: LikelyObjection[];
 }

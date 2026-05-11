@@ -100,6 +100,17 @@ const s = StyleSheet.create({
   },
   talkingNum: { fontFamily: "Helvetica-Bold", color: colors.muted, width: 18 },
   talkingBody: { flex: 1 },
+  personaTag: {
+    fontSize: 9,
+    fontFamily: "Helvetica-Bold",
+    color: "#ffffff",
+    backgroundColor: colors.text,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+    alignSelf: "flex-start",
+    marginBottom: 6,
+  },
 });
 
 function Badge({ label, bg, fg }: { label: string; bg: string; fg: string }) {
@@ -199,10 +210,24 @@ export function BriefDocument({
     <Document title={`${companyName} demo brief`}>
       <Page size="A4" style={s.page}>
         <Text style={s.h1}>{companyName}</Text>
+        {data.persona ? (
+          <Text style={s.personaTag}>For: {data.persona.label}</Text>
+        ) : null}
         <Text style={s.meta}>
-          {companyUrl} · Generated {createdAt.toLocaleString()}
+          {companyUrl} · Generated {createdAt.toISOString().replace("T", " ").slice(0, 16)} UTC
           {connectorsUsed.length ? ` · Connectors: ${connectorsUsed.join(", ")}` : ""}
         </Text>
+
+        {data.personaContext ? (
+          <>
+            <Text style={s.sectionLabel}>
+              Persona context{data.persona ? ` — ${data.persona.label}` : ""}
+            </Text>
+            <View style={s.card}>
+              <Text style={s.body}>{data.personaContext}</Text>
+            </View>
+          </>
+        ) : null}
 
         <Text style={s.sectionLabel}>Snapshot</Text>
         <View style={s.card}>
@@ -276,6 +301,35 @@ export function BriefDocument({
             <Text style={s.talkingBody}>{p}</Text>
           </View>
         ))}
+
+        {data.suggestedQuestions && data.suggestedQuestions.length > 0 ? (
+          <>
+            <Text style={s.sectionLabel}>
+              Questions to ask{data.persona ? ` ${data.persona.label}` : ""}
+            </Text>
+            {data.suggestedQuestions.map((q, i) => (
+              <View key={i} style={s.talkingPoint} wrap={false}>
+                <Text style={s.talkingNum}>Q{i + 1}.</Text>
+                <Text style={s.talkingBody}>{q}</Text>
+              </View>
+            ))}
+          </>
+        ) : null}
+
+        {data.likelyObjections && data.likelyObjections.length > 0 ? (
+          <>
+            <Text style={s.sectionLabel}>Likely objections + handling</Text>
+            {data.likelyObjections.map((o, i) => (
+              <View key={i} style={s.card} wrap={false}>
+                <Text style={s.cardTitle}>{o.objection}</Text>
+                <Text style={[s.body, { marginTop: 4 }]}>
+                  <Text style={{ fontFamily: "Helvetica-Bold", color: colors.muted }}>Handling: </Text>
+                  {o.handling}
+                </Text>
+              </View>
+            ))}
+          </>
+        ) : null}
       </Page>
     </Document>
   );

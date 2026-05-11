@@ -54,7 +54,7 @@ export const securityScorecardConnector: Connector = {
   description: "Cyber risk rating: overall grade, factor breakdowns, and active issues by severity",
   authMode: "api-key",
   requiredEnvVars: ["SECURITYSCORECARD_API_KEY"],
-  servesFocusAreas: ["soc-cyber", "it-cio"],
+  servesFocusAreas: ["soc-cyber", "it-cio", "data-protection"],
   isConfigured: () => !!process.env.SECURITYSCORECARD_API_KEY,
   async fetch(company): Promise<RawSignal[]> {
     const key = process.env.SECURITYSCORECARD_API_KEY;
