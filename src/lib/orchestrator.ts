@@ -15,10 +15,11 @@ export async function runConnectors(
   focusAreaIds: FocusAreaId[],
   customSignals?: string,
   providedPeers?: string[],
+  includeSectorPeers: boolean = true,
 ): Promise<OrchestratorResult> {
   let peers = providedPeers?.filter((p) => p.trim().length > 0) ?? [];
   let peersSource: OrchestratorResult["peersSource"] = peers.length > 0 ? "user" : "none";
-  if (peers.length === 0) {
+  if (includeSectorPeers && peers.length === 0) {
     try {
       peers = await suggestPeers(company);
       if (peers.length > 0) peersSource = "auto-suggested";
@@ -27,7 +28,9 @@ export async function runConnectors(
     }
   }
 
-  const selected = connectorsForRun(focusAreaIds);
+  const selected = connectorsForRun(focusAreaIds).filter(
+    (c) => includeSectorPeers || c.id !== "sector-peers",
+  );
   const errors: OrchestratorResult["errors"] = [];
 
   const results = await Promise.all(

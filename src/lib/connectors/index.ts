@@ -6,6 +6,7 @@ import { hibpConnector } from "./hibp";
 import { sectorPeersConnector } from "./sector-peers";
 import { securityScorecardConnector } from "./security-scorecard";
 import { shodanConnector } from "./shodan";
+import { githubConnector } from "./github";
 import { FocusAreaId } from "../types";
 
 export const connectors: Connector[] = [
@@ -14,6 +15,7 @@ export const connectors: Connector[] = [
   edgarConnector,
   securityScorecardConnector,
   shodanConnector,
+  githubConnector,
   crunchbaseConnector,
   hibpConnector,
 ];

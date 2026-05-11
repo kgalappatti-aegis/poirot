@@ -1,9 +1,22 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { Connector } from "./types";
-import { FocusAreaId, RawSignal } from "../types";
-import { focusPresets } from "../focus-presets";
+import { RawSignal } from "../types";
+import { ALL_FOCUS_AREA_IDS, FOCUS_PRESETS_REFERENCE } from "../anthropic-shared";
 
 const client = new Anthropic();
+
+const SYSTEM_PROMPT = `You research what a company's peers/competitors have publicly disclosed, so a salesperson can later compare those peers against a target company. Look for adoptions, programs, leadership signals, breaches, modernization initiatives — concrete observable behavior with dates, vendors, and leaders by name.
+
+Constraints:
+- Only count public evidence from the last 2 years.
+- Skip the target company; only research the listed peers.
+- Be specific. Vague "company is investing in X" with no dated source is noise.
+
+Focus area reference (you'll be told which subset to research):
+
+${FOCUS_PRESETS_REFERENCE}
+
+When done, call submit_peer_signals.`;
 
 export const sectorPeersConnector: Connector = {
   id: "sector-peers",
@@ -17,32 +30,26 @@ export const sectorPeersConnector: Connector = {
     const peers = ctx.peers ?? [];
     if (peers.length === 0) return [];
 
-    const briefing = focusAreaIds
-      .filter((id) => id !== "custom")
-      .map((id) => {
-        const p = focusPresets[id as Exclude<FocusAreaId, "custom">];
-        return p ? `**${p.label}**\n${p.signals.map((s) => `  - ${s}`).join("\n")}` : "";
-      })
-      .filter(Boolean)
-      .join("\n\n");
+    const selectedIds = focusAreaIds.filter((id) => id !== "custom");
 
-    const allowedFocus = [...focusAreaIds.filter((id) => id !== "custom"), "general"];
-
-    const prompt = `Research what each peer below has publicly disclosed across the focus areas. The goal is to compare these peers against ${company.name} later, so look for adoptions, programs, leadership signals, breaches, modernization initiatives — concrete observable behavior.
-
+    const prompt = `Target company (do NOT research, only used to exclude): ${company.name}
 Peers to research: ${peers.join(", ")}
 
-Focus areas:
-
-${briefing}
-
-For each peer, hunt for recent (last 2 years) public evidence in each focus area. Be specific: dates, programs, vendors, leaders by name. Skip the target company (${company.name}).
+Focus areas to cover (see reference in system prompt):
+${selectedIds.map((id) => `- ${id}`).join("\n")}
 
 Call submit_peer_signals with the findings.`;
 
     const response = await client.messages.create({
       model: "claude-sonnet-4-6",
       max_tokens: 8000,
+      system: [
+        {
+          type: "text",
+          text: SYSTEM_PROMPT,
+          cache_control: { type: "ephemeral" },
+        },
+      ],
       tools: [
         { type: "web_search_20250305", name: "web_search", max_uses: 15 } as never,
         {
@@ -57,7 +64,7 @@ Call submit_peer_signals with the findings.`;
                   type: "object",
                   properties: {
                     peer: { type: "string" },
-                    focusAreaId: { type: "string", enum: allowedFocus },
+                    focusAreaId: { type: "string", enum: ALL_FOCUS_AREA_IDS },
                     title: { type: "string" },
                     summary: { type: "string" },
                     source: { type: "string" },
@@ -69,10 +76,13 @@ Call submit_peer_signals with the findings.`;
             },
             required: ["signals"],
           },
+          cache_control: { type: "ephemeral" },
         },
       ],
       messages: [{ role: "user", content: prompt }],
     });
+
+    console.log("[anthropic-usage] sector-peers", JSON.stringify(response.usage));
 
     const toolUse = response.content.find(
       (c): c is Anthropic.ToolUseBlock =>

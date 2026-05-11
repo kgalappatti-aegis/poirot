@@ -1,9 +1,19 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { Connector } from "./types";
-import { CompanyInput, FocusAreaId, RawSignal } from "../types";
-import { focusPresets } from "../focus-presets";
+import { RawSignal } from "../types";
+import { ALL_FOCUS_AREA_IDS, FOCUS_PRESETS_REFERENCE } from "../anthropic-shared";
 
 const client = new Anthropic();
+
+const SYSTEM_PROMPT = `You research companies using web search for pre-sales demo preparation. Your job: hunt for concrete, evidenced observations across the focus areas the user names. Return raw findings only — do NOT rate severity, do NOT synthesize, do NOT editorialize.
+
+Each signal you submit must include a source URL when possible. Skip rumor and aggregated commentary; prefer primary sources (filings, official posts, dated articles).
+
+Focus area reference (you'll be told which subset to actually research):
+
+${FOCUS_PRESETS_REFERENCE}
+
+When you're done researching, call submit_signals with the findings.`;
 
 export const webSearchConnector: Connector = {
   id: "web-search",
@@ -14,33 +24,29 @@ export const webSearchConnector: Connector = {
   servesFocusAreas: "all",
   isConfigured: () => !!process.env.ANTHROPIC_API_KEY,
   async fetch(company, focusAreaIds, ctx): Promise<RawSignal[]> {
-    const briefing = focusAreaIds
-      .filter((id) => id !== "custom")
-      .map((id) => {
-        const p = focusPresets[id as Exclude<FocusAreaId, "custom">];
-        return p ? `**${p.label}**\n${p.signals.map((s) => `  - ${s}`).join("\n")}` : "";
-      })
-      .filter(Boolean)
-      .join("\n\n");
-
+    const selectedIds = focusAreaIds.filter((id) => id !== "custom");
     const customBlock = ctx.customSignals
-      ? `\n\n**Custom signals to also research:**\n${ctx.customSignals}`
+      ? `\n\nAlso research these custom signals:\n${ctx.customSignals}`
       : "";
 
-    const prompt = `Research the company below using web search. Return raw findings only — do not rate severity, do not synthesize.
-
-Company: ${company.name}
+    const prompt = `Company: ${company.name}
 URL: ${company.url}
 
-Hunt for evidence on these focus areas:
+Research the following focus areas (use the reference list in your system prompt for which signals to look for):
+${selectedIds.map((id) => `- ${id}`).join("\n")}${customBlock}
 
-${briefing}${customBlock}
-
-After your research, call the submit_signals tool with the findings. Each signal should be a concrete, evidenced observation with a source URL.`;
+After researching, call submit_signals.`;
 
     const response = await client.messages.create({
       model: "claude-sonnet-4-6",
       max_tokens: 8000,
+      system: [
+        {
+          type: "text",
+          text: SYSTEM_PROMPT,
+          cache_control: { type: "ephemeral" },
+        },
+      ],
       tools: [
         { type: "web_search_20250305", name: "web_search", max_uses: 8 } as never,
         {
@@ -56,7 +62,7 @@ After your research, call the submit_signals tool with the findings. Each signal
                   properties: {
                     focusAreaId: {
                       type: "string",
-                      enum: [...focusAreaIds.filter((id) => id !== "custom"), "general"],
+                      enum: ALL_FOCUS_AREA_IDS,
                     },
                     title: { type: "string" },
                     summary: { type: "string" },
@@ -69,10 +75,13 @@ After your research, call the submit_signals tool with the findings. Each signal
             },
             required: ["signals"],
           },
+          cache_control: { type: "ephemeral" },
         },
       ],
       messages: [{ role: "user", content: prompt }],
     });
+
+    console.log("[anthropic-usage] web-search", JSON.stringify(response.usage));
 
     const toolUse = response.content.find(
       (c): c is Anthropic.ToolUseBlock => c.type === "tool_use" && c.name === "submit_signals",
