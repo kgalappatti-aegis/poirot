@@ -4,8 +4,12 @@ import * as schema from "./schema";
 
 const globalForPool = globalThis as unknown as { pgPool?: Pool };
 
-const pool =
-  globalForPool.pgPool ?? new Pool({ connectionString: process.env.DATABASE_URL });
+const connectionString = (process.env.DATABASE_URL ?? "").replace(
+  /([?&])sslmode=(require|verify-ca|prefer)(?=&|$)/,
+  "$1sslmode=verify-full",
+);
+
+const pool = globalForPool.pgPool ?? new Pool({ connectionString });
 
 if (process.env.NODE_ENV !== "production") globalForPool.pgPool = pool;
 
