@@ -11,7 +11,7 @@ git clone https://github.com/kgalappatti-aegis/poirot.git
 cd poirot
 npm install
 cp .env.example .env        # fill in keys (see below)
-docker compose up -d        # local Postgres on :5432
+docker compose up -d        # local Postgres on :5433
 npm run db:push             # create schema
 npm run dev                 # http://localhost:3000
 ```
