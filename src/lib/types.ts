@@ -98,6 +98,75 @@ export interface Snapshot {
   peers: string[];
 }
 
+export type IcpPersonaId = Exclude<PersonaId, "custom">;
+
+export interface IcpCriteria {
+  industries: string[];
+  employeeRange: { min?: number; max?: number };
+  geographies: string[];
+  revenueBand?: string;
+  techStackHints: string[];
+}
+
+export interface IcpSnapshot {
+  name: string;
+  criteria: IcpCriteria;
+  triggerSignals: string[];
+  disqualifiers: string[];
+  targetPersonas: IcpPersonaId[];
+}
+
+export type ProspectTier = "strong" | "moderate" | "weak";
+export type CriterionMet = "yes" | "partial" | "no" | "unknown";
+export type WebPresence = "normal" | "thin" | "none";
+
+export interface CriterionAssessment {
+  criterion: string;
+  met: CriterionMet;
+  evidence: string;
+  source?: string;
+}
+
+export interface TriggerHit {
+  trigger: string;
+  evidence: string;
+  source?: string;
+  date?: string;
+}
+
+export interface DisqualifierHit {
+  disqualifier: string;
+  evidence: string;
+  source?: string;
+}
+
+export interface ProspectContact {
+  personaId: IcpPersonaId;
+  name: string;
+  title: string;
+  evidence: string;
+  source?: string;
+  confidence: "high" | "medium" | "low";
+}
+
+export interface ProspectData {
+  snapshot: { oneLiner: string; industry: string; sizeEstimate: string; headquarters: string };
+  criterionAssessments: CriterionAssessment[];
+  triggersFound: TriggerHit[];
+  disqualifiersHit: DisqualifierHit[];
+  contacts: ProspectContact[];
+  rationale: string;
+  webPresence: WebPresence;
+}
+
+export interface DiscoveredCandidate {
+  name: string;
+  url?: string;
+  whyMatch: string;
+}
+
+export type ProspectRunMode = "discover" | "score";
+
 export interface LikelyObjection {
   objection: string;
   handling: string;

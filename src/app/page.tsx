@@ -3,13 +3,30 @@ import { desc } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { briefs } from "@/lib/schema";
 import { focusLabel } from "@/lib/focus-presets";
+import { personaPresets } from "@/lib/persona-presets";
+import { PersonaId } from "@/lib/types";
 import { NewBriefForm } from "@/components/new-brief-form";
 import { LocalTime } from "@/components/local-time";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const recent = await db.select().from(briefs).orderBy(desc(briefs.createdAt)).limit(10);
+
+  const sp = await searchParams;
+  const single = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+  const personaParam = single(sp.persona);
+  const initial = {
+    companyName: single(sp.company),
+    companyUrl: single(sp.url),
+    persona: personaParam && personaParam in personaPresets ? (personaParam as PersonaId) : undefined,
+    prospectId: single(sp.prospectId),
+  };
+  const hasPrefill = Object.values(initial).some((v) => v !== undefined);
 
   return (
     <div className="space-y-10">
@@ -18,7 +35,7 @@ export default async function HomePage() {
         <p className="mb-5 text-sm text-neutral-600 dark:text-neutral-400">
           Enter a company, pick focus areas, get a severity-rated brief.
         </p>
-        <NewBriefForm />
+        <NewBriefForm initial={hasPrefill ? initial : undefined} />
       </section>
 
       <section>

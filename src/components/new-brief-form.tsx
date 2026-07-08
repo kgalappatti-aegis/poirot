@@ -7,16 +7,25 @@ import { defaultFocusAreasForPersona } from "@/lib/persona-presets";
 import { FocusChips } from "./focus-chips";
 import { PersonaChips } from "./persona-chips";
 
-export function NewBriefForm() {
+export interface BriefFormInitial {
+  companyName?: string;
+  companyUrl?: string;
+  persona?: PersonaId;
+  prospectId?: string;
+}
+
+export function NewBriefForm({ initial }: { initial?: BriefFormInitial }) {
   const router = useRouter();
-  const [name, setName] = useState("");
-  const [url, setUrl] = useState("");
-  const [selected, setSelected] = useState<FocusAreaId[]>([]);
+  const [name, setName] = useState(initial?.companyName ?? "");
+  const [url, setUrl] = useState(initial?.companyUrl ?? "");
+  const [selected, setSelected] = useState<FocusAreaId[]>(
+    initial?.persona ? defaultFocusAreasForPersona(initial.persona) : [],
+  );
   const [focusManuallyEdited, setFocusManuallyEdited] = useState(false);
   const [customSignals, setCustomSignals] = useState("");
   const [peersInput, setPeersInput] = useState("");
   const [includeSectorPeers, setIncludeSectorPeers] = useState(true);
-  const [persona, setPersona] = useState<PersonaId | null>(null);
+  const [persona, setPersona] = useState<PersonaId | null>(initial?.persona ?? null);
   const [personaCustom, setPersonaCustom] = useState("");
   const [includeQuestions, setIncludeQuestions] = useState(true);
   const [includeObjections, setIncludeObjections] = useState(false);
@@ -62,6 +71,7 @@ export function NewBriefForm() {
           },
           includeQuestions,
           includeObjections,
+          prospectId: initial?.prospectId,
         }),
       });
       if (!res.ok) {

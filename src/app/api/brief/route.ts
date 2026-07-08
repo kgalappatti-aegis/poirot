@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { briefs } from "@/lib/schema";
+import { briefs, prospects } from "@/lib/schema";
 import { FocusAreaId, PersonaSelection } from "@/lib/types";
 import { runConnectors } from "@/lib/orchestrator";
 import { synthesizeBrief } from "@/lib/synthesize";
@@ -17,6 +18,7 @@ interface Body {
   persona?: PersonaSelection;
   includeQuestions?: boolean;
   includeObjections?: boolean;
+  prospectId?: string;
 }
 
 export async function POST(req: NextRequest) {
@@ -31,6 +33,7 @@ export async function POST(req: NextRequest) {
     persona,
     includeQuestions,
     includeObjections,
+    prospectId,
   } = body;
 
   if (!companyName?.trim() || !companyUrl?.trim() || !focusAreaIds || focusAreaIds.length === 0) {
@@ -76,6 +79,14 @@ export async function POST(req: NextRequest) {
       connectorsUsed,
     })
     .returning({ id: briefs.id });
+
+  if (prospectId) {
+    try {
+      await db.update(prospects).set({ briefId: row.id }).where(eq(prospects.id, prospectId));
+    } catch (e) {
+      console.error("[brief] failed to link prospect", prospectId, e);
+    }
+  }
 
   return NextResponse.json({ id: row.id });
 }
