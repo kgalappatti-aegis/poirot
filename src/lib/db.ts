@@ -9,6 +9,15 @@ const connectionString = (process.env.DATABASE_URL ?? "").replace(
   "$1sslmode=verify-full",
 );
 
+if (!globalForPool.pgPool) {
+  try {
+    // Hostname only — never credentials. Identifies which DB an environment points at.
+    console.log("[db] host:", new URL(connectionString).hostname);
+  } catch {
+    console.log("[db] host: <unparseable DATABASE_URL>");
+  }
+}
+
 const pool = globalForPool.pgPool ?? new Pool({ connectionString });
 
 if (process.env.NODE_ENV !== "production") globalForPool.pgPool = pool;
